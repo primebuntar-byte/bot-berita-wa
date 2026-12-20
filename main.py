@@ -379,7 +379,15 @@ ATURAN PENTING:
 - Jangan mengarang kode saham, nama perusahaan, angka,
   tanggal, status, atau tautan.
 - Gunakan hanya informasi dari artikel yang tersedia.
-- Prioritaskan perusahaan Indonesia.
+- HANYA sertakan perusahaan yang terdaftar di Bursa Efek
+  Indonesia (BEI/IDX) atau emiten Indonesia.
+- TOLAK perusahaan asing atau yang tercatat di bursa luar
+  negeri (mis. NYSE, NASDAQ, Tokyo, London), meskipun
+  artikelnya muncul di hasil pencarian.
+- Jika tidak yakin suatu perusahaan terdaftar di BEI/IDX,
+  jangan sertakan artikel tersebut.
+- Setel listed_on_idx menjadi true hanya untuk perusahaan
+  yang terdaftar di BEI/IDX.
 - Abaikan dividen, buyback, laporan keuangan, dan berita umum.
 - Rumor harus berstatus "Belum terkonfirmasi".
 - Ringkasan maksimal satu kalimat.
@@ -405,6 +413,7 @@ Kembalikan JSON saja:
       "source": "Nama sumber utama",
       "url": "URL dari data",
       "event_key": "perusahaan|kategori|identitas transaksi",
+      "listed_on_idx": true,
       "material_update": false
     }}
   ]
@@ -456,6 +465,10 @@ Akuisisi, Merger, Private Placement, Right Issue.
 
                 for artikel in artikel_ai:
                     if not isinstance(artikel, dict):
+                        continue
+
+                    # Hanya perusahaan yang terdaftar di BEI/IDX.
+                    if artikel.get("listed_on_idx") is not True:
                         continue
 
                     url = artikel.get("url", "")
