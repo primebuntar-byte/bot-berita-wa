@@ -8,7 +8,7 @@ import hashlib
 import xml.etree.ElementTree as ET
 
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -17,6 +17,7 @@ from collections import defaultdict
 
 import requests
 from google import genai
+from google.genai import types
 
 
 # =====================================
@@ -32,6 +33,8 @@ ZONA_WAKTU = ZoneInfo("Asia/Jakarta")
 
 JUMLAH_BERITA = 5
 MAKS_ARTIKEL_AI = 30
+RENTANG_JAM_BERITA = 24
+GEMINI_TIMEOUT_MS = 60_000
 
 MODELS = [
     "gemini-3.8-flash",
@@ -55,7 +58,10 @@ for nama, nilai in [
     if not nilai:
         raise RuntimeError(f"Secret {nama} belum diatur.")
 
-client = genai.Client(api_key=GEMINI_KEY)
+client = genai.Client(
+    api_key=GEMINI_KEY,
+    http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+)
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0"})
 
@@ -187,7 +193,9 @@ def ambil_berita():
     response.raise_for_status()
 
     root = ET.fromstring(response.content)
-    hari_ini = waktu_sekarang().date()
+    batas_waktu = waktu_sekarang() - timedelta(
+        hours=RENTANG_JAM_BERITA
+    )
 
     berita = []
     url_ditemukan = set()
@@ -226,7 +234,7 @@ def ambil_berita():
         except (ValueError, TypeError, OverflowError):
             continue
 
-        if waktu_lokal.date() != hari_ini:
+        if waktu_lokal < batas_waktu:
             continue
 
         url_ditemukan.add(url_normal)
@@ -249,7 +257,10 @@ def ambil_berita():
         reverse=True,
     )
 
-    print(f"Berita terbit hari ini WIB: {len(berita)}")
+    print(
+        f"Berita terbit {RENTANG_JAM_BERITA} jam terakhir WIB: "
+        f"{len(berita)}"
+    )
     return berita
 
 

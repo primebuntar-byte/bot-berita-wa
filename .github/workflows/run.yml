@@ -4,7 +4,7 @@ name: Bot Berita Harian Telegram
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 23,11 * * *'  # 06:00 & 18:00 WIB (Asia/Jakarta = UTC+7)
+    - cron: '53 22,10 * * *'  # 05:53 & 17:53 WIB (hindari menit :00 agar tidak antre lama)
 
 permissions:
   contents: write
@@ -16,6 +16,7 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Repository
@@ -36,7 +37,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          python main.py
+          python -u main.py
 
       - name: Simpan Riwayat
         if: always()
